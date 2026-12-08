@@ -13,5 +13,5 @@ groups:
   - key: pysal
     name: "PySAL"
     url: "https://pysal.org"
-    blurb: "The Python Spatial Analysis Library. The lab leads the packages below; Knaap is a core developer and a member of the steering committee."
+    blurb: "The Python Spatial Analysis Library."
 ---

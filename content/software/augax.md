@@ -21,3 +21,19 @@ Both replace `jax.pure_callback` around a host-side sampler, which pays a round
 trip between device and host on every sweep and serializes under `jax.pmap`.
 The Pólya-Gamma draws are checked against the distribution's closed-form
 moments in every sampling regime.
+
+## Example
+
+```python
+import jax
+import augax
+
+key = jax.random.key(0)
+eta = jax.numpy.linspace(-3, 3, 1000)      # a logit model's linear predictor
+
+@jax.jit
+def draw_omega(eta, key):
+    return augax.pg_sample(1.0, eta, key)  # Pólya–gamma, one draw per observation
+
+omega = draw_omega(eta, key)
+```

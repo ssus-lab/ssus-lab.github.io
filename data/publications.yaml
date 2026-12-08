@@ -17,17 +17,13 @@ book:
   url: "https://knaaptime.com/urban_analysis"
   note: "Draft online"
 
-forthcoming:
-  - title: "A Bayesian Lagrange-Multiplier Framework for Spatial Cross-Section, Panel, and Flow Models"
-    authors: "Elijah Knaap"
-    venue: "Spatial Economic Analysis"
-    date: 2026-09-18
-    page: "projects/lmbayes/"
+forthcoming: []
 
 working:
   - title: "A Spatial Concordance Index of Income Segregation"
     authors: "Elijah Knaap and Sergio J. Rey"
     note: "A new spatial segregation index that locates where in a region's income distribution its geography is most organized."
+    review: "Sociological Methods & Research"
     page: "projects/kindex/"
     url: "papers/kindex.pdf"
     year: 2026
@@ -45,11 +41,15 @@ working:
   - title: "Bayesian Hausman Tests for Spatial Panels"
     authors: "Elijah Knaap"
     note: "One Bayes factor chooses among random, correlated random, spatially correlated random, and fixed effects without a prior on the effects, and names the assumption that fails."
-    review: "Spatial Economic Analysis"
     page: "projects/hausman/"
+  - title: "Mostly Weightless Geographically Weighted Regression"
+    authors: "Elijah Knaap"
+    note: "When places interact, geographically weighted regression maps a constant effect as though it varied, and its own test certifies the variation as real."
+    review: "Geographical Analysis"
+    page: "projects/gwr/"
   - title: "Space Is Not a Control Group: Quasi-Experimental Design in the Presence of Spatial Dependence"
     authors: "Elijah Knaap"
-    note: "Difference-in-differences cannot recover the effect of a treatment defined by location, even with a spatial model; only a spatial fixed-effects design can, as the Purple Line's effect on Montgomery County rents shows."
+    note: "When a treatment is defined by location, spatial difference-in-differences cannot recover its effect; only a spatial model with unit fixed effects can. The Purple Line's effect on Montgomery County rents is unidentified under the aspatial and spatial difference-in-differences designs."
     review: "Journal of Regional Science"
     stage: "Revise and resubmit"
     page: "projects/rentpanel/"
@@ -65,8 +65,19 @@ working:
     note: "A multiscale conditional logit of where fatal overdoses occur, coupled to a maximum-coverage location model: even five sites with a 15 km reach cover only about a fifth of the modeled risk, a case for mobile and decentralized harm reduction."
     review: "Computers, Environment and Urban Systems"
     page: "projects/overdose/"
+  - title: 'The "Chilling Effect" of ICE Enforcement: Evidence from High-Frequency Mobility and Spending Data in the Los Angeles Region'
+    authors: "T. William Lester, Matthew Wilson, Elijah Knaap"
+    note: "Immigration enforcement and local economic activity in Los Angeles and Orange Counties."
+    review: "Journal of Policy Analysis and Management"
 
 articles:
+  - title: "A Bayesian Lagrange-Multiplier Framework for Spatial Cross-Section, Panel and Flow Models"
+    authors: "Elijah Knaap"
+    venue: "Spatial Economic Analysis"
+    year: 2026
+    doi: "10.1080/17421772.2026.2747002"
+    date: 2026-11-23
+    page: "projects/lmbayes/"
   - title: "segregation: Segregation Analysis, Inference, and Decomposition in Python"
     authors: "Renan X. Cortes, Elijah Knaap, Sergio J. Rey"
     venue: "Journal of Open Source Software"

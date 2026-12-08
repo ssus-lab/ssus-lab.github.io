@@ -39,7 +39,7 @@ enableRobotsTXT = true
 [params]
   university = "UC Irvine"
   tagline = "Spatial methods for urban processes, open science for public decisions."
-  statement = "We study the spatial organization of neighborhoods, cities, and regions."
+  statement = "Computational social science focused on the spatial organization of neighborhoods, cities, and regions."
   department = "Department of Urban Planning and Public Policy"
   github = "https://github.com/ssus-lab"
   director = "Elijah Knaap"
@@ -72,6 +72,9 @@ enableRobotsTXT = true
     weight = 50
 
 [markup]
+  # code is colored by the classes styled in main.css, in the brand's colors
+  [markup.highlight]
+    noClasses = false
   [markup.goldmark]
     [markup.goldmark.renderer]
       unsafe = true

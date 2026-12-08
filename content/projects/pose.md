@@ -15,14 +15,14 @@ fit: contain
 
 The project builds the ecosystem around [PySAL](https://pysal.org): library
 capabilities, educational resources, and collaboration across academia,
-government, and industry. Through it, PySAL both draws on and contributes to the
-wider scientific Python stack, and the broader community helps carry the
-maintenance load that academic software otherwise struggles to sustain. Knaap's
-packages, among them `segregation`, `tobler`, and `geosnap`, sit inside
-or on top of that ecosystem.
+government, and industry. Through the project, PySAL both draws on and contributes to the
+wider scientific Python stack, and the broader community shares the
+maintenance that academic software otherwise struggles to sustain. Packages
+such as `segregation`, `tobler`, and `geosnap` belong to that ecosystem or are
+built on PySAL.
 
 Outputs include the Spatial Data Science Summit at the Berkeley Institute for
-Data Science (March 2026), which Knaap co-organized, and its report, *Toward a
+Data Science (March 2026) and its report, *Toward a
 Coordinated Open Ecosystem for Spatial Data Science*.
 
 [NSF award page](https://www.nsf.gov/awardsearch/showAward?AWD_ID=2345820)

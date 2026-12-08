@@ -18,8 +18,9 @@
   <meta property="og:description" content="{{ $desc }}">
   <meta property="og:url" content="{{ .Permalink }}">
   <link rel="canonical" href="{{ .Permalink }}">
-  {{/* A page's own raster figure is its preview, resized to 1200 px; otherwise the lab avatar. SVG figures fall back, since previews need a raster. */}}
+  {{/* A page's own raster figure is its preview, resized to 1200 px; the home page's is the commute map (tools/make_commutes.py); otherwise the lab avatar. SVG figures fall back, since previews need a raster. */}}
   {{ $og := dict "src" ("img/ssus-avatar-512.png" | absURL) "alt" "The SSUS mark: a lattice of central places" "card" "summary" }}
+  {{ if .IsHome }}{{ $og = dict "src" ("img/og-home.png" | absURL) "alt" .Params.map.alt "card" "summary_large_image" }}{{ end }}
   {{ with .Params.image }}{{ if not (strings.HasSuffix . ".svg") }}{{ with resources.Get . }}
     {{ $og = dict "src" (.Resize "1200x jpg q85 #ffffff").Permalink "alt" ($.Params.alt | default $.Title) "card" "summary_large_image" }}
   {{ end }}{{ end }}{{ end }}
@@ -56,7 +57,7 @@
   {{ with site.GetPage "/news" }}{{ with .OutputFormats.Get "rss" }}<link rel="alternate" type="application/rss+xml" title="News · {{ site.Title }}" href="{{ .Permalink }}">{{ end }}{{ end }}
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:ital,wght@0,400;0,600;0,800;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>

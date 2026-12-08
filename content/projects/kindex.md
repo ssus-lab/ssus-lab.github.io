@@ -2,6 +2,7 @@
 title: "A Spatial Concordance Index of Income Segregation"
 status: "Current"
 role: "With Sergio Rey"
+venue: "Sociological Methods & Research, under review"
 weight: 10
 areas: ["sorting"]
 summary: "A new spatial segregation index that locates where in a region's income distribution its geography is most organized."

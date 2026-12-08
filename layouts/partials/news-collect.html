@@ -3,7 +3,8 @@
     1. data/news.yaml: events, talks, and other hand-written items;
     2. data/publications.yaml: any article or forthcoming entry with a `date`;
     3. each software page's `repo`: its latest GitHub release of the past year,
-       from partials/latest-release.html, which the software tiles share.
+       from partials/latest-release.html, which the software tiles share;
+       feature releases only, one line per month.
   Each item is a dict: key (sortable date string), date (time), approx, kind,
   title, text, url. A release that cannot be fetched is skipped with a warning,
   so a network failure never breaks the build. Call with partialCached.
@@ -40,19 +41,36 @@
   {{ end }}
 {{ end }}
 
+{{/* Releases: feature releases only (no patch, post, dev, or rc releases), and one
+   line per month, naming each package released that month. */}}
 {{ $cutoff := now.AddDate -1 0 0 }}
-{{ range where site.RegularPages "Section" "software" }}
+{{ $months := dict }}
+{{ range (where site.RegularPages "Section" "software").ByWeight }}
   {{ $pkg := . }}
   {{ with .Params.repo }}
     {{ with partialCached "latest-release.html" . . }}
-      {{ if .date.After $cutoff }}
-        {{ $items = $items | append (dict
-          "key" (.date.Format "2006-01-02") "date" .date "approx" false
-          "kind" "Release"
-          "title" (printf "%s %s" $pkg.Title (strings.TrimPrefix "v" .tag))
-          "text" ($pkg.Params.summary | default "") "url" .url) }}
+      {{ $v := strings.TrimPrefix "v" .tag }}
+      {{ $part := split $v "." }}
+      {{ $minor := and (ge (len $part) 3) (or (eq (index $part 2) "0") (and (eq (index $part 0) "0") (eq (index $part 1) "0"))) }}
+      {{ if and (.date.After $cutoff) $minor (not (findRE `(post|dev|rc|a|b)\d` $v)) }}
+        {{ $m := .date.Format "2006-01" }}
+        {{ $months = merge $months (dict $m ((index $months $m | default slice) | append (dict "name" (printf "%s %s" $pkg.Title $v) "date" .date "url" .url "summary" ($pkg.Params.summary | default "")))) }}
       {{ end }}
     {{ end }}
+  {{ end }}
+{{ end }}
+{{ range $m, $rels := $months }}
+  {{ $rels = sort $rels "date" "desc" }}
+  {{ $last := index $rels 0 }}
+  {{ if eq (len $rels) 1 }}
+    {{ $items = $items | append (dict "key" ($last.date.Format "2006-01-02") "date" $last.date "approx" false
+      "kind" "Release" "title" $last.name "text" $last.summary "url" $last.url) }}
+  {{ else }}
+    {{ $names := slice }}{{ range $rels }}{{ $names = $names | append .name }}{{ end }}
+    {{ $title := printf "%s and %s" (delimit (first (sub (len $names) 1) $names) ", ") (index (last 1 $names) 0) }}
+    {{ if gt (len $names) 2 }}{{ $title = printf "%s, and %s" (delimit (first (sub (len $names) 1) $names) ", ") (index (last 1 $names) 0) }}{{ end }}
+    {{ $items = $items | append (dict "key" ($last.date.Format "2006-01-02") "date" $last.date "approx" true
+      "kind" "Releases" "title" $title "text" "" "url" (partial "news-url.html" "software/")) }}
   {{ end }}
 {{ end }}
 

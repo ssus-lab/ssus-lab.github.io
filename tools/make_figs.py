@@ -5,9 +5,16 @@ paper's repository keeps, so it can be redrawn when they change:
 
     python tools/make_figs.py rentpanel ~/Dropbox/projects/rentpanel
     python tools/make_figs.py logdet    ~/Dropbox/projects/logdet
-    python tools/make_figs.py lmbayes   ~/Dropbox/projects/lmbayes
+    python tools/make_figs.py lmbayes   ~/Dropbox/projects/pkm/prototypes/lmbayes-lmbar-size
     python tools/make_figs.py hausman   ~/Dropbox/projects/hausman_bayespanel
+    python tools/make_figs.py gwr       ~/Dropbox/projects/mostly_weightless
     python tools/make_figs.py texas
+
+<name>_card draws the same result for the project's card: 800 px wide, heavier
+marks, no text, since axis labels are unreadable at card size. The other cards have
+no page figure here: opportunity_card (the lines of bhmp-opportunity.svg),
+rent_card (ACS, from geosnap's local store), and crop_cards (the overdose
+dashboard and the school map, cut from their page figures).
 
 texas downloads 2017-2021 ACS tracts through geosnap and TIGER 2021 places on
 its first run, into tools/.cache/, so run it where geosnap imports (the geosnap
@@ -39,11 +46,11 @@ MUTED = {"light": ssus_style.BRAND["graticule"], "dark": ssus_style.BRAND["slate
 INK = {"light": ssus_style.BRAND["survey-ink"], "dark": "#E6EBEA"}  # the styles' text colors
 
 
-def save(fig, name, mode):
-    """Save at 1600 px wide as WebP, the site's figure format."""
+def save(fig, name, mode, width=WIDTH):
+    """Save as WebP, the site's figure format, 1600 px wide unless told otherwise."""
     buf = io.BytesIO()
     with plt.rc_context({"savefig.bbox": "standard"}):  # the styles crop tight; keep 16:10
-        fig.savefig(buf, format="png", dpi=WIDTH / fig.get_figwidth())
+        fig.savefig(buf, format="png", dpi=width / fig.get_figwidth())
     plt.close(fig)
     im = Image.open(buf).convert("RGB")
     path = OUT / f"{name}{'-dark' if mode == 'dark' else ''}.webp"
@@ -51,29 +58,46 @@ def save(fig, name, mode):
     print(path, im.size)
 
 
+def card(ncols=1, pad=0.07):
+    """A figure for a card: no axes, no text, the marks running to `pad` of the edge."""
+    fig, axes = plt.subplots(1, ncols, figsize=(4.8, 3.0))
+    fig.subplots_adjust(left=pad, right=1 - pad, bottom=pad * 1.6, top=1 - pad * 1.6, wspace=0.04)
+    for ax in np.atleast_1d(axes):
+        ax.set_axis_off()
+    return fig, axes
+
+
+def rentpanel_mc(src):
+    """The paper's Monte Carlo (data/mc/core_rmu*.csv: SAR fits, block assignment, rho_y 0.5,
+    delta 10, two periods): median and 5th and 95th percentiles of each estimate, by design."""
+    d = pd.concat(pd.read_csv(p) for p in sorted((Path(src) / "data" / "mc").glob("core_rmu*.csv")))
+    d = d[d.model == "SAR"]
+    g = d.groupby(["design", "rho_mu"])[["rho", "delta"]]
+    return g.median(), g.quantile(0.05), g.quantile(0.95)
+
+
 def rentpanel(src, mode):
-    """The treatment effect each design recovers as heterogeneity grows spatial (true rho 0.5)."""
-    d = pd.read_csv(Path(src) / "data" / "simulation_results.csv")
-    g = (d[d.rho_y == 0.5].groupby("rho_mu")
-         .agg(fe=("delta_fe", "mean"), fe_sd=("delta_fe", "std"),
-              did=("delta_did", "mean"), did_sd=("delta_did", "std")).reset_index())
-    print(g.round(3).to_string(index=False))
+    """The spatial parameter and the treatment effect each design recovers as unit heterogeneity
+    gains spatial structure (true rho 0.5, true delta 10)."""
+    med, lo, hi = rentpanel_mc(src)
+    print(med.round(3).to_string())
     s = ssus_style.SERIES[mode]
-    fig, ax = plt.subplots(figsize=SIZE, layout="constrained")
-    ax.axhline(10, color=MUTED[mode], lw=1, ls=(0, (3, 3)), zorder=1)
-    for col, sd, c, dx in (("fe", "fe_sd", s[0], -0.006), ("did", "did_sd", s[1], 0.006)):
-        ax.errorbar(g.rho_mu + dx, g[col], yerr=g[sd], color=c, lw=2, marker="o",
-                    ms=6, elinewidth=1.2, capsize=0, zorder=3)
-    last = g.iloc[-1]
-    ax.annotate("Within-unit (fixed effects)", (last.rho_mu, last.fe), xytext=(0, 14),
-                textcoords="offset points", ha="right", color=s[0], fontweight=600)
-    ax.annotate("Between-group (difference-in-differences)", (last.rho_mu, last.did),
-                xytext=(0, -22), textcoords="offset points", ha="right", color=s[1], fontweight=600)
-    ax.set_xlim(-0.04, 0.84)
-    ax.set_ylim(0, 12.5)
-    ax.set_xticks([0, 0.2, 0.4, 0.6, 0.8])
-    ax.set_xlabel("Spatial structure of unit heterogeneity, $\\rho_\\mu$")
-    ax.set_ylabel("Estimated treatment effect")
+    look = {"FE": ("Within-unit (spatial fixed effects)", s[0], -0.008),
+            "DID": ("Between-group (spatial difference-in-differences)", s[1], 0.008)}
+    fig, axes = plt.subplots(1, 2, figsize=SIZE, layout="constrained")
+    for ax, col, truth, title in ((axes[0], "rho", 0.5, "Spatial parameter $\\hat\\rho$"),
+                                  (axes[1], "delta", 10, "Treatment effect $\\hat\\delta$")):
+        ax.axhline(truth, color=MUTED[mode], lw=1, ls=(0, (3, 3)), zorder=1)
+        for design, (label, c, dx) in look.items():
+            x = med.loc[design].index + dx
+            ax.vlines(x, lo.loc[design, col], hi.loc[design, col], color=c, lw=1.2, zorder=2)
+            ax.plot(x, med.loc[design, col], color=c, lw=2, marker="o", ms=6, zorder=3, label=label)
+        ax.set_title(title, loc="left")
+        ax.set_xticks([0, 0.2, 0.4, 0.6, 0.8])
+        ax.set_xlabel("Spatial structure of unit heterogeneity, $\\rho_\\mu$")
+    axes[0].set_ylim(0.35, 1.0)
+    axes[1].set_ylim(0, 12.5)
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="outside upper center", ncol=2)
     save(fig, "rentpanel-effect", mode)
 
 
@@ -115,32 +139,47 @@ def logdet(src, mode):
     save(fig, "logdet-bias", mode)
 
 
-def lmbayes(src, mode):
-    """The OLS-launch Bayesian LM statistics on Columbus: posterior mean, 95% interval, 5% critical value."""
+# The article's OLS-launch battery, as its corrigendum's Table 1 reports it. The two
+# joint tests are one statistic (with an intercept and a row-standardized W), so they
+# share a row; LM-WX and its robust form, which neighbayes also reports, are not in it.
+OLS_BATTERY = {"LM-Lag": "LM-Lag", "LM-Error": "LM-Error",
+               "LM-SDM-Joint": "LM-SDM and LM-SLX-Error, joint",
+               "Robust-LM-Lag": "Robust LM-Lag", "Robust-LM-Error": "Robust LM-Error"}
+
+
+def columbus(src):
+    """The article's OLS-null tests on Columbus, from neighbayes's output (columbus_corrected.txt)."""
+    text = (Path(src) / "columbus_corrected.txt").read_text()
+    block = text.split("== OLS launch")[1].split("package decision")[0]
+    rows = [r.split() for r in block.splitlines() if "LM-" in r]
+    d = pd.DataFrame(rows, columns=["test", "statistic", "df", "p"]).astype(
+        {"statistic": float, "df": int, "p": float}).set_index("test")
+    joint = d.loc[["LM-SDM-Joint", "LM-SLX-Error-Joint"], "statistic"]
+    assert abs(joint.iloc[0] - joint.iloc[1]) < 1e-3, joint   # the identity the corrigendum states
     from scipy.stats import chi2
-    d = pd.read_csv(Path(src) / "paper" / "tables" / "columbus_lm_diagnostics.csv")
-    d = d[d.launch_null == "OLS"].iloc[::-1].reset_index(drop=True)
-    print(d[["test", "statistic", "ci_lower", "ci_upper", "df"]].round(3).to_string(index=False))
-    names = {"LM-Lag": "LM-Lag", "LM-Error": "LM-Error", "LM-SDM-Joint": "LM-SDM, joint",
-             "LM-SLX-Error-Joint": "LM-SLX-Error, joint", "Robust-LM-Lag": "Robust LM-Lag",
-             "Robust-LM-Error": "Robust LM-Error"}
+    d = d.loc[list(OLS_BATTERY)].rename(index=OLS_BATTERY).reset_index()
+    return d.assign(crit=chi2.ppf(0.95, d.df)).iloc[::-1].reset_index(drop=True)
+
+
+def lmbayes(src, mode):
+    """The article's Bayesian LM tests of the OLS null on Columbus, each with its 5% critical value."""
+    d = columbus(src)
+    print(d.round(3).to_string(index=False))
     s = ssus_style.SERIES[mode]
     fig, ax = plt.subplots(figsize=SIZE, layout="constrained")
     y = np.arange(len(d))
-    ax.hlines(y, d.ci_lower, d.ci_upper, color=s[0], lw=3, alpha=0.45 if mode == "light" else 0.6,
-              label="95% posterior interval")
-    ax.plot(d.statistic, y, "o", color=s[0], ms=8, label="Posterior mean")
-    crit = chi2.ppf(0.95, d.df)
-    ax.plot(crit, y, "|", color=INK[mode], ms=20, mew=2, label="5% critical value, $\\chi^2$")
-    ax.set_xscale("log")
-    ax.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:g}"))
-    ax.set_yticks(y, [names[t] for t in d.test])
+    hit = d.statistic > d.crit
+    ax.hlines(y, 0, d.statistic, color=np.where(hit, s[0], MUTED[mode]), lw=3, alpha=0.6)
+    ax.plot(d.statistic[hit], y[hit], "o", color=s[0], ms=9, label="Rejects at 5%")
+    ax.plot(d.statistic[~hit], y[~hit], "o", color=MUTED[mode], ms=9, label="Does not reject")
+    ax.plot(d.crit, y, "|", color=INK[mode], ms=20, mew=2, label="5% critical value, $\\chi^2$")
+    ax.set_yticks(y, d.test)
     ax.tick_params(axis="y", labelcolor=INK[mode], labelsize=9)
-    ax.grid(axis="x", which="major")
     ax.grid(axis="y", visible=False)
     ax.set_ylim(-0.6, len(d) - 0.4)
-    ax.set_xlabel("Bayesian LM statistic (log scale)")
-    fig.legend(loc="outside upper center", ncol=3, markerscale=0.6)
+    ax.set_xlim(0, 10)
+    ax.set_xlabel("Bayesian LM statistic")
+    fig.legend(loc="outside upper center", ncol=3, markerscale=0.7)
     save(fig, "lmbayes-columbus", mode)
 
 
@@ -226,6 +265,147 @@ def texas(mode):
     cb.ax.xaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1, decimals=0))
     cb.outline.set_visible(False)
     save(fig, "texas-cities", mode)
+
+
+def gwr(src, mode):
+    """One simulated spillover on Chicago's tracts: the true effect, and the effect GWR maps."""
+    g, lim = chicago(src), (0.1, 1.9)
+    cmap = "ssus_div" if mode == "light" else "ssus_div_dark"
+    print(g.groupby("east").gwr.agg(["mean", "min", "max"]).round(3).to_string())
+    fig, axes = plt.subplots(1, 2, figsize=SIZE, layout="constrained")
+    for ax, col, title in zip(axes, ("true", "gwr"), ("The effect", "The effect GWR maps")):
+        g.plot(col, ax=ax, cmap=cmap, vmin=lim[0], vmax=lim[1], lw=0.1, edgecolor="face")
+        g.dissolve().boundary.plot(ax=ax, color=MUTED[mode], lw=0.7)
+        ax.set_title(title, loc="left")
+        ax.set_axis_off()
+    sm = plt.cm.ScalarMappable(cmap=cmap, norm=plt.Normalize(*lim))
+    cb = fig.colorbar(sm, ax=axes, orientation="horizontal", shrink=0.45, aspect=30, pad=0.02)
+    cb.set_label("Effect of a tract's own covariate (true value 1)")
+    cb.set_ticks([0.25, 1, 1.75])
+    cb.outline.set_visible(False)
+    save(fig, "gwr-chicago", mode)
+
+
+def chicago(src):
+    """The paper's surfaces (results/surfaces_chicago.csv, the SLX design) on their tracts."""
+    import geopandas as gpd
+    g = gpd.read_parquet(Path(src) / "data" / "chicago_tracts_2000.parquet")
+    d = pd.read_csv(Path(src) / "results" / "surfaces_chicago.csv")
+    assert len(g) == len(d)
+    x = g.representative_point().x
+    return g.assign(true=d.spill1_true.to_numpy(), gwr=d.spill1_gwr.to_numpy(), east=(x > x.median()).to_numpy())
+
+
+# Cards
+
+def rentpanel_card(src, mode):
+    med = rentpanel_mc(src)[0]
+    fig, ax = card()
+    for design, color in (("FE", 0), ("DID", 1)):
+        ax.plot(med.loc[design].index, med.loc[design, "delta"], color=ssus_style.SERIES[mode][color],
+                lw=5, marker="o", ms=12)
+    ax.set_ylim(1.5, 11.5)
+    save(fig, "rentpanel-card", mode, 800)
+
+
+def logdet_card(src, mode):
+    res = Path(src) / "replication" / "results"
+    d = pd.concat([pd.read_csv(res / "bias_map.csv").query("method == 'aaa'"),
+                   pd.read_csv(res / "bias_map_positive.csv").query("method == 'barry_pace'")])
+    d = d[(d.family == "queen_tracts") & (d.rho_true >= 0.6)]
+    fig, ax = card()
+    for m, color in (("barry_pace", 1), ("aaa", 0)):
+        b = d[d.method == m].groupby("rho_true").bias_in_sd.mean()
+        ax.plot(b.index, b, color=ssus_style.SERIES[mode][color], lw=5, solid_capstyle="round")
+    save(fig, "logdet-card", mode, 800)
+
+
+def lmbayes_card(src, mode):
+    d = columbus(src)
+    hit = d.statistic > d.crit
+    color = np.where(hit, ssus_style.SERIES[mode][0], MUTED[mode])
+    y = np.arange(len(d))
+    fig, ax = card()
+    ax.hlines(y, 0, d.statistic, color=color, lw=5, alpha=0.6)
+    ax.scatter(d.statistic, y, c=color, s=130, zorder=3)
+    ax.plot(d.crit, y, "|", color=INK[mode], ms=19, mew=2.5)
+    save(fig, "lmbayes-card", mode, 800)
+
+
+def hausman_card(src, mode):
+    d = pd.read_csv(Path(src) / "results" / "grid.csv")
+    d = d[(d.v_sd == 1.0) & d.kind.isin(["independent", "own means", "unrelated field x2"])]
+    rho = d.groupby(["kind", "model"]).rho.mean().unstack()
+    fig, ax = card()
+    ax.axvline(0.4, color=MUTED[mode], lw=2, ls=(0, (3, 3)))
+    for y, k in enumerate(["unrelated field x2", "own means", "independent"]):
+        for j, m in enumerate(["RE", "CRE", "SRE", "FE"]):
+            c, v, h = ssus_style.SERIES[mode][j], rho.loc[k, m], y + (1.5 - j) * 0.21
+            ax.plot([0.4, v], [h, h], color=c, lw=5, alpha=0.5, solid_capstyle="butt")
+            ax.plot(v, h, "o", color=c, ms=11)
+    ax.set_xlim(0.38, 0.75)
+    save(fig, "hausman-card", mode, 800)
+
+
+def gwr_card(src, mode):
+    g = chicago(src)
+    fig, ax = card(pad=0.03)
+    g.plot("gwr", ax=ax, cmap="ssus_div" if mode == "light" else "ssus_div_dark", vmin=0.1, vmax=1.9,
+           lw=0.1, edgecolor="face")
+    g.dissolve().boundary.plot(ax=ax, color=MUTED[mode], lw=0.8)
+    save(fig, "gwr-card", mode, 800)
+
+
+def texas_card(mode):
+    tracts, places = texas_data()
+    fig, axes = card(2, pad=0.02)
+    for ax, g, (_, _, city) in zip(axes, tracts, METROS):
+        g = g[g.n_total_pop > 0].to_crs(g.estimate_utm_crs())
+        g["share"] = g.n_nonhisp_black_persons / g.n_total_pop
+        c = places[places.GEOID == city].to_crs(g.crs)
+        g.plot("share", ax=ax, cmap="ssus_seq" if mode == "light" else "ssus_seq_dark", vmin=0, vmax=0.8, lw=0)
+        c.boundary.plot(ax=ax, color=ssus_style.flag(mode), lw=1.2)
+        x, y, h = *c.geometry.iloc[0].centroid.coords[0], 46000   # the city and its near suburbs
+        ax.set_xlim(x - h * 0.8, x + h * 0.8)
+        ax.set_ylim(y - h, y + h)
+    save(fig, "texas-card", mode, 800)
+
+
+def opportunity_card(mode):
+    """The three lines of bhmp-opportunity.svg, read from its paths: HCV, public housing, BHMP."""
+    import re
+    svg = (OUT / "bhmp-opportunity.svg").read_text()
+    s = ssus_style.SERIES[mode]
+    fig, ax = card()
+    for d, c in zip(re.findall(r'<path clip-path="url\(#a\)" d="m([^"]+)" fill="none"', svg),
+                    (MUTED[mode], MUTED[mode], s[0])):
+        xy = np.array(re.findall(r"-?\d*\.?\d+", d), float).reshape(-1, 2).cumsum(axis=0)
+        ax.plot(xy[:, 0], -xy[:, 1], color=c, lw=5, solid_capstyle="round", solid_joinstyle="round")
+    save(fig, "opportunity-card", mode, 800)
+
+
+def rent_card(mode):
+    """Median contract rent by tract, urban San Diego County (ACS 2008-2012, from geosnap's local store)."""
+    import geopandas as gpd
+    store = Path("~/Library/Application Support/geosnap").expanduser()
+    g = gpd.read_parquet(store / "acs" / "acs_2012_tract.parquet", columns=["median_contract_rent", "geometry"],
+                         filters=[("GEOID", ">=", "06073"), ("GEOID", "<", "06074")]).to_crs(26911)
+    print(len(g), "tracts,", g.median_contract_rent.notna().sum(), "with a rent")
+    fig, ax = card(pad=0)
+    fig.subplots_adjust(0, 0, 1, 1)
+    g.plot("median_contract_rent", ax=ax, cmap="ssus_seq" if mode == "light" else "ssus_seq_dark",
+           scheme="quantiles", k=6, lw=0, missing_kwds={"color": "none"})
+    x, y, h = 493000, 3631000, 24000
+    ax.set_xlim(x - h * 1.6, x + h * 1.6)
+    ax.set_ylim(y - h, y + h)
+    save(fig, "rent-card", mode, 800)
+
+
+def crop_cards(mode):
+    if mode == "light":   # both are drawn on light basemaps
+        for name, box in (("overdose-dashboard", (180, 360, 980, 860)), ("la-school-lisa", (90, 130, 890, 630))):
+            im = Image.open(OUT / f"{name}.webp").convert("RGB").crop(box)
+            im.save(OUT / f"{name}-card.webp", "WEBP", quality=88, method=6)
 
 
 def main():

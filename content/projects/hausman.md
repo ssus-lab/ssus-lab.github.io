@@ -1,13 +1,15 @@
 ---
 title: "Bayesian Hausman Tests for Spatial Panels"
 status: "Current"
-venue: "Spatial Economic Analysis, under review"
 weight: 42
 areas: ["methods"]
 summary: "One Bayes factor that chooses among random, correlated random, spatially correlated random, and fixed effects in a spatial panel, and names the assumption that fails."
 image: "img/fig/hausman-rho.webp"
 image_dark: "img/fig/hausman-rho-dark.webp"
 alt: "Dot chart of the posterior mean of rho under four models of the unit effects, random (RE), correlated random (CRE), spatially correlated random (SRE), and fixed (FE), in five simulation designs, with the true value 0.4 marked. When the effects depend on nothing, all four sit at 0.4. When they depend on the covariates' means, RE estimates 0.73 and 0.95; when they follow a spatial field, RE and CRE estimate 0.45 to 0.49. In every design the model the comparison chooses, ringed, sits at 0.4."
+card_image: "img/fig/hausman-card.webp"
+card_image_dark: "img/fig/hausman-card-dark.webp"
+card_alt: "Estimates of the spatial parameter in three simulations: most sit on the true value, and random effects miss by a wide margin."
 caption: "Simulated spatial lag panels on a 20 × 20 rook grid over five periods, 50 datasets per design, true ρ = 0.4. Each dot is one model's posterior mean of ρ, averaged over the datasets; the ring marks the model the comparison chooses, in 48 to 50 of the 50 datasets in every design. Random effects misstate ρ whenever the effects depend on the covariates or on one another, and the Mundlak model (CRE) repairs the first failure but not the second."
 ---
 

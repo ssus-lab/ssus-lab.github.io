@@ -9,6 +9,9 @@ summary: "Log-determinant methods that make Bayesian spatial autoregressive mode
 image: "img/fig/logdet-bias.webp"
 image_dark: "img/fig/logdet-bias-dark.webp"
 alt: "Line chart of bias in the posterior mean of rho, in posterior standard deviations, against true rho from 0.3 to 0.95. Factorize-and-interpolate, stochastic Chebyshev, and Pace–LeSage lie on zero throughout; Barry–Pace lifts off at 0.85 and reaches 1.4 at 0.95; Smirnov–Anselin and grid and spline rise to 0.18 and 0.13 at 0.95."
+card_image: "img/fig/logdet-card.webp"
+card_image_dark: "img/fig/logdet-card-dark.webp"
+card_alt: "Two lines of bias by spatial dependence: one lies flat on zero and the other turns sharply upward at high dependence."
 caption: "Bias in the posterior mean of ρ, in posterior standard deviations, by true ρ, for a spatial autoregressive model of all 85,230 U.S. census tracts. Factorize-and-interpolate, stochastic Chebyshev, and Pace–LeSage lie on zero; Barry–Pace lifts off near the boundary and reaches 1.4 standard deviations at ρ = 0.95, and Smirnov–Anselin and grid and spline follow more modestly. Bands span the probe draws of the two stochastic methods. Positive ρ; the paper also reports the negative range."
 ---
 

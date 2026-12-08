@@ -4,10 +4,10 @@
   {{ $members := (where $pages "Params.org" .key).ByWeight }}
   {{ if $members }}
   <div class="group">
-    <p class="group-head">
-      {{ if .url }}<a href="{{ .url }}">{{ .name }}</a>{{ else }}<strong>{{ .name }}</strong>{{ end }}
-      <span>{{ .blurb }}</span>
-    </p>
+    <div class="group-head">
+      <h2>{{ if .url }}<a href="{{ .url }}">{{ .name }}</a>{{ else }}{{ .name }}{{ end }}</h2>
+      <p>{{ .blurb }}</p>
+    </div>
     <div class="tiles">
       {{ range $members }}
       <div class="tile">

@@ -8,13 +8,20 @@
       <p class="deck">{{ site.Params.tagline }}</p>
       <div class="body measure">{{ .Content }}</div>
     </div>
-    {{ partial "orders.html" . }}
+    {{ with .Params.map }}
+    <figure class="hero-map">
+      {{/* lazy, so the hidden theme's map, and on a phone both, are never fetched */}}
+      <img class="when-light" src="{{ .image | relURL }}" alt="{{ .alt }}" width="1080" height="1345" loading="lazy">
+      <img class="when-dark" src="{{ .image_dark | relURL }}" alt="{{ .alt }}" width="1080" height="1345" loading="lazy">
+      <figcaption>{{ .caption }}</figcaption>
+    </figure>
+    {{ end }}
   </div>
 </section>
 
 <section class="band" aria-labelledby="areas-head">
   <div class="wrap">
-    <p class="eyebrow" id="areas-head">Research areas</p>
+    <h2 id="areas-head">Research Areas</h2>
     <div class="themes">
       {{ range .Params.areas }}
       <div>
@@ -40,7 +47,10 @@
 {{ with .Params.figure }}
 <section class="feature">
   <div class="wrap feature-grid">
-    <figure class="plate wide"><img src="{{ .image | relURL }}" alt="{{ .alt }}" loading="lazy"></figure>
+    <figure class="plate wide{{ if .image_dark }} has-dark{{ end }}">
+      <img{{ if .image_dark }} class="when-light"{{ end }} src="{{ .image | relURL }}" alt="{{ .alt }}" loading="lazy">
+      {{ with .image_dark }}<img class="when-dark" src="{{ . | relURL }}" alt="{{ $.Params.figure.alt }}" loading="lazy">{{ end }}
+    </figure>
     <div>
       <p class="eyebrow">From the work</p>
       <h2>{{ .title }}</h2>
@@ -83,7 +93,7 @@
     {{ $home := slice }}{{ $releases := 0 }}
     {{ range partialCached "news-collect.html" site "news" }}
       {{ if lt (len $home) 3 }}
-        {{ if ne .kind "Release" }}{{ $home = $home | append . }}
+        {{ if not (in (slice "Release" "Releases") .kind) }}{{ $home = $home | append . }}
         {{ else if lt $releases 1 }}{{ $home = $home | append . }}{{ $releases = add $releases 1 }}{{ end }}
       {{ end }}
     {{ end }}
@@ -105,13 +115,13 @@
         {{ end }}
       {{ end }}
     {{ end }}
-    {{ partial "cards.html" (dict "pages" (where $all "RelPermalink" "in" $picked)) }}
+    {{ partial "cards.html" (dict "pages" (where $all "RelPermalink" "in" $picked) "class" "home-cards") }}
   </section>
   {{ end }}
 
   {{ with site.GetPage "/publications" }}
   <section class="section">
-    <div class="section-head"><h2>Selected publications</h2><a href="{{ .RelPermalink }}">All publications</a></div>
+    <div class="section-head"><h2>Selected Publications</h2><a href="{{ .RelPermalink }}">All publications</a></div>
     {{ partial "pubs-home.html" (first 4 (where hugo.Data.publications.articles "home" true)) }}
   </section>
   {{ end }}

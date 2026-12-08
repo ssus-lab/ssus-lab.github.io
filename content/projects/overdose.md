@@ -9,6 +9,8 @@ areas: ["policy"]
 summary: "Ethnography and spatial data science on where and why fatal overdoses occur in Riverside County."
 image: "img/fig/overdose-dashboard.webp"
 alt: "Map of Riverside County showing age-adjusted opioid overdose death rates by area in 2020, from the project dashboard."
+card_image: "img/fig/overdose-dashboard-card.webp"
+card_alt: "Map of Riverside County shaded by opioid overdose death rate."
 caption: "Age-adjusted opioid overdose death rates, Riverside County, 2020, from the project dashboard."
 ---
 
